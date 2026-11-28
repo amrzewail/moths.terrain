@@ -121,7 +121,7 @@ half4 TerrainBlendFragment(TerrainBlendData data, InputData inputData)
 
 	half4 controlSample = SAMPLE_TEXTURE2D(_controlMap, sampler_controlMap, uv);
 
-	half yPositionDifference = data.positionWS.y - controlSample.w * _terrainSize.y + _terrainPositionWS.y;
+	half yPositionDifference = data.positionWS.y - controlSample.w * _terrainSize.y - _terrainPositionWS.y;
 
 	half blendYRange = _blendRange;
 
