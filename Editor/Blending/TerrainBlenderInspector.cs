@@ -8,6 +8,7 @@ namespace Moths.Terrain.Blending.Editor
     using UnityEngine.UIElements;
 
     [CustomEditor(typeof(TerrainBlender))]
+    [CanEditMultipleObjects]
     public class TerrainBlenderInspector : Editor
     {
         private TerrainBlender _target => (TerrainBlender)target;
