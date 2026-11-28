@@ -116,6 +116,44 @@ namespace Moths.Terrain.Modifiers
         }
 
 #if UNITY_EDITOR
+        [ContextMenu("Apply Modifiers")]
+        public void ApplyModifiers()
+        {
+            if (_isProxy) return;
+
+            if (!_sourceTerrainData)
+            {
+                Debug.LogError("Cannot apply modifiers without a source TerrainData asset.", this);
+                return;
+            }
+
+            _cts?.Cancel();
+            _cts?.Dispose();
+            _cts = null;
+
+            DestroyProxyTerrain();
+
+            if (GetActiveModifiersCount() > 0)
+            {
+                BakeModificationsToTerrainData(_sourceTerrainData);
+            }
+
+            SetTerrainData(_sourceTerrainData);
+            DisposeData();
+
+            _modifiers = Array.Empty<InterfaceComponent<ITerrainModifier>>();
+            _updatedModifiersCount = 0;
+
+            if (Application.isPlaying)
+            {
+                Destroy(this);
+            }
+            else
+            {
+                DestroyImmediate(this);
+            }
+        }
+
         [ContextMenu("Bake Runtime Data")]
         public void BakeRuntimeData()
         {
@@ -127,11 +165,6 @@ namespace Moths.Terrain.Modifiers
                 Debug.LogError("Save the scene before baking terrain data.", this);
                 return;
             }
-
-            UpdateModifications();
-            ApplyModifiedHeightmap();
-            ApplyModifiedAlphamaps();
-            ApplyModifiedTrees();
 
             string folder = $"{sceneFolder}/{gameObject.scene.name}";
             if (!AssetDatabase.IsValidFolder(folder))
@@ -148,17 +181,27 @@ namespace Moths.Terrain.Modifiers
             var bakedData = AssetDatabase.LoadAssetAtPath<TerrainData>(assetPath);
             bakedData.name = $"{_sourceTerrainData.name}_Modified";
 
-            // Write directly to the on-disk asset so SplatAlpha sub-assets are serialized
-            bakedData.SetHeightsDelayLOD(0, 0, _heights);
-            bakedData.SyncHeightmap();
-            bakedData.SetAlphamaps(0, 0, _alphamaps);
-            bakedData.SetTreeInstances(_treeInstances, true);
-
-            EditorUtility.SetDirty(bakedData);
-            AssetDatabase.SaveAssets();
+            BakeModificationsToTerrainData(bakedData);
 
             _runtimeTerrainData = bakedData;
             EditorUtility.SetDirty(this); // Ensures the scene saves the new _runtimeTerrainData reference
+        }
+
+        private void BakeModificationsToTerrainData(TerrainData targetData)
+        {
+            UpdateModifications();
+            ApplyModifiedHeightmap();
+            ApplyModifiedAlphamaps();
+            ApplyModifiedTrees();
+
+            // Write directly to the on-disk asset so SplatAlpha sub-assets are serialized
+            targetData.SetHeightsDelayLOD(0, 0, _heights);
+            targetData.SyncHeightmap();
+            targetData.SetAlphamaps(0, 0, _alphamaps);
+            targetData.SetTreeInstances(_treeInstances, true);
+
+            EditorUtility.SetDirty(targetData);
+            AssetDatabase.SaveAssets();
         }
 #endif
 
