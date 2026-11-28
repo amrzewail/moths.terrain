@@ -174,11 +174,15 @@ namespace Moths.Terrain.Modifiers
             string assetPath = $"{folder}/{_sourceTerrainData.name}_Modified.asset";
 
             // Overwrite cleanly if an old bake exists
-            if (AssetDatabase.LoadAssetAtPath<TerrainData>(assetPath) != null)
-                AssetDatabase.DeleteAsset(assetPath);
 
-            AssetDatabase.CopyAsset(sourcePath, assetPath);
             var bakedData = AssetDatabase.LoadAssetAtPath<TerrainData>(assetPath);
+
+            if (!bakedData)
+            {
+                AssetDatabase.CopyAsset(sourcePath, assetPath);
+                bakedData = AssetDatabase.LoadAssetAtPath<TerrainData>(assetPath);
+            }
+
             bakedData.name = $"{_sourceTerrainData.name}_Modified";
 
             BakeModificationsToTerrainData(bakedData);
