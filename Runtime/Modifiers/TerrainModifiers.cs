@@ -35,6 +35,7 @@ namespace Moths.Terrain.Modifiers
         private Terrain _proxyTerrain;
         private TerrainCollider _terrainCollider;
         private bool _isProxy;
+        private bool _didDisableDraw;
         private CancellationTokenSource _cts; 
 
         private int _updatedModifiersCount;
@@ -81,6 +82,7 @@ namespace Moths.Terrain.Modifiers
                     BakeRuntimeData();
                 }
 #endif
+                DestroyProxyTerrain();
                 SetTerrainData(_runtimeTerrainData);
             }
         }
@@ -298,6 +300,7 @@ namespace Moths.Terrain.Modifiers
                 _proxyTerrain.gameObject.hideFlags = HideFlags.HideAndDontSave;
                 _proxyTerrain.drawTreesAndFoliage = false;
 
+                _didDisableDraw = Terrain.drawHeightmap;
                 Terrain.drawHeightmap = false;
 
                 DisposeData();
@@ -306,23 +309,31 @@ namespace Moths.Terrain.Modifiers
                 TerrainCallbacks.textureChanged += OnTextureChanged;
             }
         }
-
+#endif
         private void DestroyProxyTerrain()
         {
-            if (Application.isPlaying) return;
-
             if (_proxyTerrain)
             {
-                DestroyImmediate(_proxyTerrain.gameObject);
+                if (Application.isPlaying)
+                {
+                    Destroy(_proxyTerrain.gameObject);
+                }
+                else
+                {
+                    DestroyImmediate(_proxyTerrain.gameObject);
+                }
+
+                if (_didDisableDraw)
+                {
+                    Terrain.drawHeightmap = true;
+                    _didDisableDraw = false;
+                }
+
+
+                TerrainCallbacks.heightmapChanged -= OnHeightmapChanged;
+                TerrainCallbacks.textureChanged -= OnTextureChanged;
             }
-
-            Terrain.drawHeightmap = true;
-
-            TerrainCallbacks.heightmapChanged -= OnHeightmapChanged;
-            TerrainCallbacks.textureChanged -= OnTextureChanged;
         }
-#endif
-
 
         private void OnTextureChanged(Terrain terrain, string textureName, RectInt texelRegion, bool synched)
         {
