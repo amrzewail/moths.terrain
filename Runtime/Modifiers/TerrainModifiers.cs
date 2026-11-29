@@ -174,8 +174,6 @@ namespace Moths.Terrain.Modifiers
             string sourcePath = AssetDatabase.GetAssetPath(_sourceTerrainData);
             string assetPath = $"{folder}/{_sourceTerrainData.name}_Modified.asset";
 
-            // Overwrite cleanly if an old bake exists
-
             var bakedData = AssetDatabase.LoadAssetAtPath<TerrainData>(assetPath);
 
             if (!bakedData)
@@ -183,13 +181,43 @@ namespace Moths.Terrain.Modifiers
                 AssetDatabase.CopyAsset(sourcePath, assetPath);
                 bakedData = AssetDatabase.LoadAssetAtPath<TerrainData>(assetPath);
             }
+            else
+            {
+                // Keep structural metadata in sync with source while preserving the asset's GUID
+                SyncTerrainStructure(_sourceTerrainData, bakedData);
+            }
 
             bakedData.name = $"{_sourceTerrainData.name}_Modified";
 
             BakeModificationsToTerrainData(bakedData);
 
+            EditorUtility.SetDirty(bakedData);
+            AssetDatabase.SaveAssets();
+
             _runtimeTerrainData = bakedData;
-            EditorUtility.SetDirty(this); // Ensures the scene saves the new _runtimeTerrainData reference
+            EditorUtility.SetDirty(this);
+        }
+
+        private static void SyncTerrainStructure(TerrainData source, TerrainData target)
+        {
+            if (target.heightmapResolution != source.heightmapResolution)
+                target.heightmapResolution = source.heightmapResolution;
+
+            if (target.alphamapResolution != source.alphamapResolution)
+                target.alphamapResolution = source.alphamapResolution;
+
+            if (target.size != source.size)
+                target.size = source.size;
+
+            target.terrainLayers = source.terrainLayers;
+            target.treePrototypes = source.treePrototypes;
+            target.detailPrototypes = source.detailPrototypes;
+
+            // Copy holes if used so un-modified regions match source
+            int holesRes = source.holesResolution;
+            if (target.holesResolution != holesRes)
+                target.SetDetailResolution(source.detailResolution, source.detailResolutionPerPatch);
+            target.SetHoles(0, 0, source.GetHoles(0, 0, holesRes, holesRes));
         }
 
         private void BakeModificationsToTerrainData(TerrainData targetData)
