@@ -322,17 +322,16 @@ namespace Moths.Terrain.Modifiers
                 {
                     DestroyImmediate(_proxyTerrain.gameObject);
                 }
-
-                if (_didDisableDraw)
-                {
-                    Terrain.drawHeightmap = true;
-                    _didDisableDraw = false;
-                }
-
-
-                TerrainCallbacks.heightmapChanged -= OnHeightmapChanged;
-                TerrainCallbacks.textureChanged -= OnTextureChanged;
             }
+
+            if (_didDisableDraw)
+            {
+                Terrain.drawHeightmap = true;
+                _didDisableDraw = false;
+            }
+
+            TerrainCallbacks.heightmapChanged -= OnHeightmapChanged;
+            TerrainCallbacks.textureChanged -= OnTextureChanged;
         }
 
         private void OnTextureChanged(Terrain terrain, string textureName, RectInt texelRegion, bool synched)
