@@ -2,16 +2,19 @@ using UnityEngine;
 
 namespace Moths.Terrain.Blending
 {
+    using NUnit.Framework;
     using System.Collections.Generic;
     using System.Threading.Tasks;
     using Unity.Collections;
+    using Unity.Mathematics;
     using UnityEngine;
 
     [System.Serializable]
     public class TerrainTextureSampler
     {
         public Vector3 terrainSize;
-        public Texture2D control;
+        public Texture2D alphaMap;
+        public Texture2D heightMap;
         public Texture2D[] diffuseLayers;
         public Texture2D[] normalLayers;
         public Vector2[] tileSizes;
@@ -46,55 +49,51 @@ namespace Moths.Terrain.Blending
             int textureHeight = data.alphamapHeight;
             int heightMapResolution = data.heightmapResolution;
 
-            control = new Texture2D(textureWidth, textureHeight);
-
-
+            this.alphaMap = new Texture2D(textureWidth, textureHeight, TextureFormat.RGBAFloat, false);
+            this.heightMap = new Texture2D(heightMapResolution, heightMapResolution, TextureFormat.R16, false);
 
             float[,,] alphaMap = data.GetAlphamaps(0, 0, textureWidth, textureHeight);
             float[,] heights = data.GetHeights(0, 0, heightMapResolution, heightMapResolution);
-            NativeArray<Color> controlColors = new NativeArray<Color>(textureWidth * textureHeight, Allocator.Persistent);
+
+            Color[] controlColors = new Color[textureWidth * textureHeight];
+            Color[] heightmapColors = new Color[heightMapResolution * heightMapResolution];
+
+            this.diffuseLayers = new Texture2D[4];
+            this.normalLayers = new Texture2D[4];
+            this.tileSizes = new Vector2[4];
 
             TerrainLayer[] layers = data.terrainLayers;
 
             terrainSize = data.size;
-            terrainSize.y = 0;
-            for (int y = 0; y < heightMapResolution; y += 2)
+            for (int y = 0; y < heightMapResolution; y ++)
             {
-                for (int x = 0; x < heightMapResolution; x += 2)
+                for (int x = 0; x < heightMapResolution; x ++)
                 {
-                    if (heights[x, y] < terrainSize.y) continue;
-                    terrainSize.y = heights[x, y];
+                    heightmapColors[x + heightMapResolution * y] = new Color(heights[y, x], 0, 0);
                 }
             }
-
-            this.diffuseLayers = new Texture2D[3];
-            this.normalLayers = new Texture2D[3];
-            this.tileSizes = new Vector2[3];
 
             for (int y = 0; y < textureHeight; y ++)
             {
                 for (int x = 0; x < textureWidth; x ++)
                 {
-                    Color finalColor = Color.black;
-                    if (layers.Length >= 1) finalColor.r = alphaMap[y, x, 0];
-                    if (layers.Length >= 2) finalColor.g = alphaMap[y, x, 1];
-                    if (layers.Length >= 3) finalColor.b = alphaMap[y, x, 2];
+                    Color finalColor = default;
 
-                    int xPosition = (int)((float)x / textureWidth * heightMapResolution);
-                    int yPosition = (int)((float)y / textureHeight * heightMapResolution);
-
-                    finalColor.a = heights[yPosition, xPosition] / terrainSize.y;
+                    if (layers.Length > 0) finalColor.r = alphaMap[y, x, 0];
+                    if (layers.Length > 1) finalColor.g = alphaMap[y, x, 1];
+                    if (layers.Length > 2) finalColor.b = alphaMap[y, x, 2];
+                    if (layers.Length > 3) finalColor.a = alphaMap[y, x, 3];
 
                     controlColors[x + textureWidth * y] = finalColor;
                 }
             }
 
+            this.alphaMap.SetPixels(0, 0, textureWidth, textureHeight, controlColors);
+            this.alphaMap.Apply();
 
-            control.SetPixels(0, 0, textureWidth, textureHeight, controlColors.ToArray());
-            control.Apply();
+            this.heightMap.SetPixels(0, 0, heightMapResolution, heightMapResolution, heightmapColors);
+            this.heightMap.Apply();
 
-
-            terrainSize.y *= data.size.y;
             for (int i = 0; i < Mathf.Min(layers.Length, this.diffuseLayers.Length); i++)
             {
                 this.diffuseLayers[i] = layers[i].diffuseTexture;
@@ -103,7 +102,6 @@ namespace Moths.Terrain.Blending
             }
 
             IsSampling = false;
-            controlColors.Dispose();
             _sampledTerrains[terrain] = this;
         }
     }

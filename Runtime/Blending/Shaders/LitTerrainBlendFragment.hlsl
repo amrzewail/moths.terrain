@@ -4,14 +4,17 @@
 
 CBUFFER_START(TerrainBlend)
 TEXTURE2D(_controlMap); SAMPLER(sampler_controlMap);
+TEXTURE2D(_heightMap); SAMPLER(sampler_heightMap);
 
 TEXTURE2D(_layer0); SAMPLER(sampler_layer0);
 TEXTURE2D(_layer1);
 TEXTURE2D(_layer2);
+TEXTURE2D(_layer3);
 
 TEXTURE2D(_normal0); SAMPLER(sampler_normal0);
 TEXTURE2D(_normal1);
 TEXTURE2D(_normal2);
+TEXTURE2D(_normal3);
 
 float3 _terrainSize;
 float3 _terrainPositionWS;
@@ -20,6 +23,7 @@ half _blendRange;
 half2 _size0;
 half2 _size1;
 half2 _size2;
+half2 _size3;
 
 CBUFFER_END
 
@@ -54,13 +58,14 @@ float noise(float2 x) {
 	return lerp(a, b, u.x) + (c - a) * u.y * (1.0 - u.x) + (d - b) * u.x * u.y;
 }
 
-void NormalMapMix(half2 uv, inout half3 splatControl, inout half3 mixedNormal)
+void NormalMapMix(half2 uv, inout half4 splatControl, inout half3 mixedNormal)
 {
-
     half3 nrm = half(0.0);
+    
     nrm += splatControl.r * UnpackNormalScale(SAMPLE_TEXTURE2D(_normal0, sampler_normal0, uv / _size0), 1);
     nrm += splatControl.g * UnpackNormalScale(SAMPLE_TEXTURE2D(_normal1, sampler_normal0, uv / _size1), 1);
     nrm += splatControl.b * UnpackNormalScale(SAMPLE_TEXTURE2D(_normal2, sampler_normal0, uv / _size2), 1);
+    nrm += splatControl.a * UnpackNormalScale(SAMPLE_TEXTURE2D(_normal3, sampler_normal0, uv / _size3), 1);
 
     // avoid risk of NaN when normalizing.
     #if !HALF_IS_FLOAT
@@ -119,50 +124,45 @@ half4 TerrainBlendFragment(TerrainBlendData data, InputData inputData)
 	uv.x = positionLocal.x / _terrainSize.x;
 	uv.y = positionLocal.z / _terrainSize.z;
 
-	half4 controlSample = SAMPLE_TEXTURE2D(_controlMap, sampler_controlMap, uv);
-
-	half yPositionDifference = data.positionWS.y - controlSample.w * _terrainSize.y - _terrainPositionWS.y;
+    half4 controlSample = SAMPLE_TEXTURE2D(_controlMap, sampler_controlMap, uv);
+    half heightSample = length(SAMPLE_TEXTURE2D(_heightMap, sampler_heightMap, uv).rgb);
+    
+    half heightSampleWS = _terrainPositionWS.y + heightSample * _terrainSize.y;
+    
+    half yPositionDifference = data.positionWS.y - (heightSample * _terrainSize.y + _terrainPositionWS.y);
 
 	half blendYRange = _blendRange;
-
+    
+    half slope = pow(1 - saturate(dot(data.normalWS, half3(0, 1, 0))), 2);
+    
 	half t = saturate(yPositionDifference / blendYRange);
 
-	if (t >= 1) return data.color;
-
 	t /= clamp(noise(uv * _terrainSize * 2), 0.01, 1);
+    
+    t += slope;
+    
 	t = saturate(t);
-
+    
 	t = pow(t, 2);
-
-	//return float4(controlSample.rgb, 1);
-
-	//float3x3 TBN;
-	//ComputeTriplanar(data.normalWS, positionLocal, uv, TBN);
 
 	uv.x = positionLocal.x;
 	uv.y = positionLocal.z;
 
-	half3 weights = normalize(controlSample.rgb);
-
 	half4 mixedDiffuse = 0.0h;
-    mixedDiffuse += SAMPLE_TEXTURE2D(_layer0, sampler_layer0, uv / _size0) * half4(weights.rrr, 1.0h);
-    mixedDiffuse += SAMPLE_TEXTURE2D(_layer1, sampler_layer0, uv / _size1) * half4(weights.ggg, 1.0h);
-    mixedDiffuse += SAMPLE_TEXTURE2D(_layer2, sampler_layer0, uv / _size2) * half4(weights.bbb, 1.0h);
-
+    mixedDiffuse += SAMPLE_TEXTURE2D(_layer0, sampler_layer0, uv / _size0) * half4(controlSample.rrr, 1.0h);
+    mixedDiffuse += SAMPLE_TEXTURE2D(_layer1, sampler_layer0, uv / _size1) * half4(controlSample.ggg, 1.0h);
+    mixedDiffuse += SAMPLE_TEXTURE2D(_layer2, sampler_layer0, uv / _size2) * half4(controlSample.bbb, 1.0h);
+    mixedDiffuse += SAMPLE_TEXTURE2D(_layer3, sampler_layer0, uv / _size3) * half4(controlSample.aaa, 1.0h);
+    
 	half3 mixedNormal = 0;
-	NormalMapMix(uv, weights, mixedNormal);
+	NormalMapMix(uv, controlSample, mixedNormal);
 
 	float3 bitangent = cross(half3(0,1,0), half3(0,0,1));
     half3x3 tangentToWorld = half3x3(half3(0,0,1), bitangent.xyz, half3(0,1,0));
 	half3 mixedNormalWS = TransformTangentToWorld(mixedNormal, tangentToWorld);
-	//inputData.normalWS = lerp(half3(0,1,0), mixedNormalWS, 1 - t * t * t);
 	inputData.normalWS = mixedNormalWS;
 
 	half4 terrainColor = UniversalFragmentPBR(inputData, mixedDiffuse, 0, /* specular */ half3(0.0h, 0.0h, 0.0h), 0, 1, /* emission */ half3(0, 0, 0), 1);
-
-	//terrainColor += SampleTerrainLayer(SAMPLE_TEXTURE2D(_layer0, sampler_layer0, uv), _normal0, controlSample.r, data, inputData, t);
-	//terrainColor += SampleTerrainLayer(SAMPLE_TEXTURE2D(_layer1, sampler_layer1, uv), _normal1, controlSample.g, data, inputData, t);
-	//terrainColor += SampleTerrainLayer(SAMPLE_TEXTURE2D(_layer2, sampler_layer2, uv), _normal2, controlSample.b, data, inputData, t);
 
 	return lerp(terrainColor, data.color, t);
 

@@ -33,48 +33,31 @@ namespace Moths.Terrain.Blending
 
             if (sampler == null) return;
 
-            if (!sampler.control) return;
+            if (!sampler.alphaMap) return;
 
             if (_propertyBlock == null)
             {
                 _propertyBlock = new MaterialPropertyBlock();
             }
 
-            _propertyBlock.SetTexture("_controlMap", sampler.control);
+            _propertyBlock.SetTexture("_controlMap", sampler.alphaMap);
+            _propertyBlock.SetTexture("_heightMap", sampler.heightMap);
 
-            if (sampler.diffuseLayers[0])
-            {
-                _propertyBlock.SetTexture("_layer0", sampler.diffuseLayers[0]);
-            }
+            if (sampler.diffuseLayers[0]) _propertyBlock.SetTexture("_layer0", sampler.diffuseLayers[0]);
+            if (sampler.diffuseLayers[1]) _propertyBlock.SetTexture("_layer1", sampler.diffuseLayers[1]);
+            if (sampler.diffuseLayers[2]) _propertyBlock.SetTexture("_layer2", sampler.diffuseLayers[2]);
+            if (sampler.diffuseLayers[3]) _propertyBlock.SetTexture("_layer3", sampler.diffuseLayers[3]);
 
-            if (sampler.diffuseLayers[1])
-            {
-                _propertyBlock.SetTexture("_layer1", sampler.diffuseLayers[1]);
-            }
 
-            if (sampler.diffuseLayers[2])
-            {
-                _propertyBlock.SetTexture("_layer2", sampler.diffuseLayers[2]);
-            }
-
-            if (sampler.normalLayers[0])
-            {
-                _propertyBlock.SetTexture("_normal0", sampler.normalLayers[0]);
-            }
-
-            if (sampler.normalLayers[1])
-            {
-                _propertyBlock.SetTexture("_normal1", sampler.normalLayers[1]);
-            }
-
-            if (sampler.normalLayers[2])
-            {
-                _propertyBlock.SetTexture("_normal2", sampler.normalLayers[2]);
-            }
+            if (sampler.normalLayers[0]) _propertyBlock.SetTexture("_normal0", sampler.normalLayers[0]);
+            if (sampler.normalLayers[1]) _propertyBlock.SetTexture("_normal1", sampler.normalLayers[1]);
+            if (sampler.normalLayers[2]) _propertyBlock.SetTexture("_normal2", sampler.normalLayers[2]);
+            if (sampler.normalLayers[3]) _propertyBlock.SetTexture("_normal3", sampler.normalLayers[3]);
 
             _propertyBlock.SetVector("_size0", sampler.tileSizes[0]);
             _propertyBlock.SetVector("_size1", sampler.tileSizes[1]);
             _propertyBlock.SetVector("_size2", sampler.tileSizes[2]);
+            _propertyBlock.SetVector("_size3", sampler.tileSizes[3]);
 
             _propertyBlock.SetVector("_terrainSize", sampler.terrainSize);
             _propertyBlock.SetVector("_terrainPositionWS", _terrain.transform.position);
