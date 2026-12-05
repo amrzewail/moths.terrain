@@ -133,13 +133,9 @@ half4 TerrainBlendFragment(TerrainBlendData data, InputData inputData)
 
 	half blendYRange = _blendRange;
     
-    half slope = pow(1 - saturate(dot(data.normalWS, half3(0, 1, 0))), 2);
-    
 	half t = saturate(yPositionDifference / blendYRange);
 
 	t /= clamp(noise(uv * _terrainSize.xz * 2), 0.01, 1);
-    
-    t += slope;
     
 	t = saturate(t);
     
