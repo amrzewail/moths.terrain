@@ -326,6 +326,7 @@ namespace Moths.Terrain.Modifiers
 
                 _proxyTerrain.gameObject.hideFlags = HideFlags.HideAndDontSave;
                 _proxyTerrain.drawTreesAndFoliage = false;
+                SceneVisibilityManager.instance.DisablePicking(_proxyTerrain.gameObject, false);
 
                 Terrain.drawHeightmap = false;
 
