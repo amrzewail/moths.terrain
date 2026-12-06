@@ -104,6 +104,9 @@ namespace Moths.Terrain.Modifiers
             }
         }
 
+
+
+#if UNITY_EDITOR
         private void OnEnable()
         {
             if (!Application.isPlaying)
@@ -116,7 +119,6 @@ namespace Moths.Terrain.Modifiers
             }
         }
 
-#if UNITY_EDITOR
         [ContextMenu("Apply Modifiers")]
         public void ApplyModifiers()
         {
