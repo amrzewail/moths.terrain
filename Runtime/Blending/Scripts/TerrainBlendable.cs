@@ -13,6 +13,14 @@ namespace Moths.Terrain.Blending
 
         private MaterialPropertyBlock _propertyBlock;
 
+        private static int _updatedFrame = -1;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void RuntimeInitialize()
+        {
+            _updatedFrame = -1;
+        }
+
         private void Reset()
         {
             _renderer = GetComponentInChildren<Renderer>();
@@ -21,6 +29,8 @@ namespace Moths.Terrain.Blending
         private void Update()
         {
             if (!_renderer) return;
+
+            if (Application.isPlaying && _updatedFrame == Time.frameCount) return;
 
             if (!Application.isPlaying || !_terrain)
             {
@@ -64,6 +74,12 @@ namespace Moths.Terrain.Blending
             _propertyBlock.SetFloat("_blendRange", _blendRange);
 
             _renderer.SetPropertyBlock(_propertyBlock);
+
+            if (Application.isPlaying)
+            {
+                _updatedFrame = Time.frameCount;
+                this.enabled = false;
+            }
         }
 
         Terrain GetClosestCurrentTerrain(Vector3 position)
