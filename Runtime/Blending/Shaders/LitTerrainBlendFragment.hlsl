@@ -23,25 +23,33 @@ half2 _size3;
 
 CBUFFER_END
 
-struct TerrainBlendData {
+struct TerrainBlendData
+{
 	
-	float4 color;
-	float3 positionWS;
-	half3 normalWS;
+    float4 color;
+    float3 positionWS;
+    half3 normalWS;
 };
 
 
-float hash(float n) { return frac(sin(n) * 1e4); }
-float hash(float2 p) { return frac(1e4 * sin(17.0 * p.x + p.y * 0.1) * (0.1 + abs(sin(p.y * 13.0 + p.x)))); }
-float noise(float2 x) {
-	float2 i = floor(x);
-	float2 f = frac(x);
+float hash(float n)
+{
+    return frac(sin(n) * 1e4);
+}
+float hash(float2 p)
+{
+    return frac(1e4 * sin(17.0 * p.x + p.y * 0.1) * (0.1 + abs(sin(p.y * 13.0 + p.x))));
+}
+float noise(float2 x)
+{
+    float2 i = floor(x);
+    float2 f = frac(x);
 
 	// Four corners in 2D of a tile
-	float a = hash(i);
-	float b = hash(i + float2(1.0, 0.0));
-	float c = hash(i + float2(0.0, 1.0));
-	float d = hash(i + float2(1.0, 1.0));
+    float a = hash(i);
+    float b = hash(i + float2(1.0, 0.0));
+    float c = hash(i + float2(0.0, 1.0));
+    float d = hash(i + float2(1.0, 1.0));
 
 	// Simple 2D lerp using smoothstep envelope between the values.
 	// return float3(lerp(lerp(a, b, smoothstep(0.0, 1.0, f.x)),
@@ -50,8 +58,8 @@ float noise(float2 x) {
 
 	// Same code, with the clamps in smoothstep and common subexpressions
 	// optimized away.
-	float2 u = f * f * (3.0 - 2.0 * f);
-	return lerp(a, b, u.x) + (c - a) * u.y * (1.0 - u.x) + (d - b) * u.x * u.y;
+    float2 u = f * f * (3.0 - 2.0 * f);
+    return lerp(a, b, u.x) + (c - a) * u.y * (1.0 - u.x) + (d - b) * u.x * u.y;
 }
 
 void NormalMapMix(half2 uv, inout half4 splatControl, inout half3 mixedNormal)
@@ -64,11 +72,11 @@ void NormalMapMix(half2 uv, inout half4 splatControl, inout half3 mixedNormal)
     nrm += splatControl.a * UnpackNormalScale(SAMPLE_TEXTURE2D(_normal3, sampler_normal0, uv / _size3), 1);
 
     // avoid risk of NaN when normalizing.
-    #if !HALF_IS_FLOAT
-        nrm.z += half(0.01);
-    #else
+#if !HALF_IS_FLOAT
+    nrm.z += half(0.01);
+#else
         nrm.z += 1e-5f;
-    #endif
+#endif
 
     mixedNormal = normalize(nrm.xyz);
 }
@@ -90,8 +98,8 @@ void ComputeTriplanar(
     uv = uvX * blend.x + uvY * blend.y + uvZ * blend.z;
 
     float3 tX = float3(0, 0, -1), bX = float3(0, 1, 0), nX = float3(1, 0, 0);
-    float3 tY = float3(1, 0, 0),  bY = float3(0, 0, 1), nY = float3(0, 1, 0);
-    float3 tZ = float3(1, 0, 0),  bZ = float3(0, 1, 0), nZ = float3(0, 0, 1);
+    float3 tY = float3(1, 0, 0), bY = float3(0, 0, 1), nY = float3(0, 1, 0);
+    float3 tZ = float3(1, 0, 0), bZ = float3(0, 1, 0), nZ = float3(0, 0, 1);
 
     float3 tangentWS =
         tX * blend.x +
@@ -114,11 +122,11 @@ void ComputeTriplanar(
 
 half4 TerrainBlendFragment(TerrainBlendData data, InputData inputData)
 {
-	float3 positionLocal = data.positionWS - _terrainPositionWS;
+    float3 positionLocal = data.positionWS - _terrainPositionWS;
 
-	half2 uv;
-	uv.x = positionLocal.x / _terrainSize.x;
-	uv.y = positionLocal.z / _terrainSize.z;
+    half2 uv;
+    uv.x = positionLocal.x / _terrainSize.x;
+    uv.y = positionLocal.z / _terrainSize.z;
 
     half4 controlSample = SAMPLE_TEXTURE2D(_controlMap, sampler_controlMap, uv);
     half heightSample = length(SAMPLE_TEXTURE2D(_heightMap, sampler_heightMap, uv).rgb);
@@ -127,35 +135,35 @@ half4 TerrainBlendFragment(TerrainBlendData data, InputData inputData)
     
     half yPositionDifference = data.positionWS.y - (heightSample * _terrainSize.y + _terrainPositionWS.y);
 
-	half blendYRange = _blendRange;
+    half blendYRange = _blendRange;
     
-	half t = saturate(yPositionDifference / blendYRange);
+    half t = saturate(yPositionDifference / blendYRange);
 
-	t /= clamp(noise(uv * _terrainSize.xz * 2), 0.01, 1);
+    t /= clamp(noise(uv * _terrainSize.xz * 2), 0.01, 1);
     
-	t = saturate(t);
+    t = saturate(t);
     
-	t = pow(t, 2);
+    t = pow(t, 2);
 
-	uv.x = positionLocal.x;
-	uv.y = positionLocal.z;
+    uv.x = positionLocal.x;
+    uv.y = positionLocal.z;
 
-	half4 mixedDiffuse = 0.0h;
+    half4 mixedDiffuse = 0.0h;
     mixedDiffuse += SAMPLE_TEXTURE2D(_layer0, sampler_layer0, uv / _size0) * half4(controlSample.rrr, 1.0h);
     mixedDiffuse += SAMPLE_TEXTURE2D(_layer1, sampler_layer0, uv / _size1) * half4(controlSample.ggg, 1.0h);
     mixedDiffuse += SAMPLE_TEXTURE2D(_layer2, sampler_layer0, uv / _size2) * half4(controlSample.bbb, 1.0h);
     mixedDiffuse += SAMPLE_TEXTURE2D(_layer3, sampler_layer0, uv / _size3) * half4(controlSample.aaa, 1.0h);
     
-	half3 mixedNormal = 0;
-	NormalMapMix(uv, controlSample, mixedNormal);
+    half3 mixedNormal = 0;
+    NormalMapMix(uv, controlSample, mixedNormal);
 
-	float3 bitangent = cross(half3(0,1,0), half3(0,0,1));
-    half3x3 tangentToWorld = half3x3(half3(0,0,1), bitangent.xyz, half3(0,1,0));
-	half3 mixedNormalWS = TransformTangentToWorld(mixedNormal, tangentToWorld);
-	inputData.normalWS = mixedNormalWS;
+    float3 bitangent = cross(half3(0, 1, 0), half3(0, 0, 1));
+    half3x3 tangentToWorld = half3x3(half3(0, 0, 1), bitangent.xyz, half3(0, 1, 0));
+    half3 mixedNormalWS = TransformTangentToWorld(mixedNormal, tangentToWorld);
+    inputData.normalWS = mixedNormalWS;
 
-	half4 terrainColor = UniversalFragmentPBR(inputData, mixedDiffuse, 0, /* specular */ half3(0.0h, 0.0h, 0.0h), 0, 1, /* emission */ half3(0, 0, 0), 1);
+    half4 terrainColor = UniversalFragmentPBR(inputData, mixedDiffuse, 0, /* specular */half3(0.0h, 0.0h, 0.0h), 0, 1, /* emission */half3(0, 0, 0), 1);
 
-	return lerp(terrainColor, data.color, t);
+    return lerp(terrainColor, data.color, t);
 
 }
