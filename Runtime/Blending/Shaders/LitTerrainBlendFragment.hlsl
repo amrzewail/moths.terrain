@@ -1,7 +1,3 @@
-#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/SurfaceInput.hlsl"
-
-
 CBUFFER_START(TerrainBlend)
 TEXTURE2D(_controlMap); SAMPLER(sampler_controlMap);
 TEXTURE2D(_heightMap); SAMPLER(sampler_heightMap);
