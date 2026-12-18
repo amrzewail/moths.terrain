@@ -27,7 +27,7 @@ namespace Moths.Terrain.Modifiers
 
             public void Execute(int heightmapIndex)
             {
-                float3 worldPosition = TerrainData.GetWorldPositionAtHeightmapIndex(heightmapIndex, TerrainData.Heightmap);
+                float3 worldPosition = TerrainData.HeightmapIndexToWorldPosition(heightmapIndex, TerrainData.Heightmap);
                 SampleNearestSplinePoint(worldPosition, out float3 splinePosition, out float3 splineTangent, out float randomness);
 
                 NearestSplinePositions[heightmapIndex] = splinePosition;
@@ -135,7 +135,7 @@ namespace Moths.Terrain.Modifiers
 
             public void Execute(int index)
             {
-                float3 worldPosition = TerrainData.GetWorldPositionAtHeightmapIndex(index, TerrainData.Heightmap);
+                float3 worldPosition = TerrainData.HeightmapIndexToWorldPosition(index, TerrainData.Heightmap);
                 float3 splinePosition = NearestSplinePositions[index];
 
                 worldPosition.y = 0;
@@ -193,7 +193,7 @@ namespace Moths.Terrain.Modifiers
             public void Execute(int alphamapIndex)
             {
                 int heightmapIndex = TerrainData.AlphamapIndexToHeightmapIndex(alphamapIndex);
-                float3 worldPosition = TerrainData.GetWorldPositionAtHeightmapIndex(heightmapIndex);
+                float3 worldPosition = TerrainData.HeightmapIndexToWorldPosition(heightmapIndex);
                 float3 splinePosition = NearestSplinePositions[heightmapIndex];
 
                 worldPosition.y = 0;
@@ -465,7 +465,7 @@ namespace Moths.Terrain.Modifiers
                         treeInstances.Add(new TreeInstance
                         {
                             prototypeIndex = prototypeIndex,
-                            position = data.WorldToLocationPosition(position),
+                            position = data.WorldToNormalizedPosition(position),
                             widthScale = scale,
                             heightScale = scale,
                             rotation = random.NextFloat(0f, math.PI * 2f),

@@ -55,7 +55,7 @@ namespace Moths.Terrain.Modifiers
             return hy * HeightmapResolution + hx;
         }
 
-        public float3 GetWorldPositionAtHeightmapIndex(int index, NativeArray<float> heightMap = default)
+        public float3 HeightmapIndexToWorldPosition(int index, NativeArray<float> heightMap = default)
         {
             int y = index / HeightmapResolution;
             int x = index % HeightmapResolution;
@@ -69,7 +69,20 @@ namespace Moths.Terrain.Modifiers
             return new float3(worldX, worldY, worldZ);
         }
 
-        public float3 WorldToLocationPosition(float3 worldPosition)
+        public int2 HeightmapIndexToPixelPosition(int index)
+        {
+            int2 xy = default;
+            xy.y = index / HeightmapResolution;
+            xy.x = index % HeightmapResolution;
+            return xy;
+        }
+
+        public int HeightmapPixelPositionToIndex(int2 position)
+        {
+            return position.y * HeightmapResolution + position.x;
+        }
+
+        public float3 WorldToNormalizedPosition(float3 worldPosition)
         {
             return (worldPosition - Position) / Size;
         }
