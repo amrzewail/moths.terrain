@@ -285,6 +285,12 @@ namespace Moths.Terrain.Modifiers
                 return;
             }
 
+            if (_isProxy && Selection.activeGameObject == this.gameObject)
+            {
+                Selection.activeGameObject = transform.parent?.gameObject;
+                return;
+            }
+
             if (!_isProxy && Selection.activeGameObject && Selection.activeGameObject.GetComponent<Terrain>())
             {
                 SetTerrainData(_sourceTerrainData);
